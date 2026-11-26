@@ -212,7 +212,7 @@ function loadLocation() {
   draft = [];
   message('');
   const hash = location.hash;
-  if (hash) {
+  if (hash && hash !== '#play') {
     try {
       if (!hash.startsWith('#p=')) throw new Error('Unknown fragment');
       game = codec.decode(hash.slice(3));
@@ -526,5 +526,9 @@ get('download').addEventListener('click', () => {
   }, 'image/png');
 });
 
+get('skip-to-game').addEventListener('click', event => {
+  event.preventDefault();
+  get('play').focus();
+});
 window.addEventListener('hashchange', loadLocation);
 loadLocation();

@@ -8,16 +8,16 @@
   <title>Elden Ele Portre</title>
   <link rel="stylesheet" href="style.css">
   <script defer src="codec.js"></script>
-  <script defer src="game.js"></script>
+  <script defer src="game.js?v=2"></script>
 </head>
 <body>
-  <a class="skip" href="#play">Oyuna geç</a>
+  <a class="skip" id="skip-to-game" href="#play">Oyuna geç</a>
   <header class="mast shell">
     <h1>Elden Ele <em>Portre</em></h1>
     <button type="button" id="new-game" class="quiet" hidden>Yeni oyun</button>
   </header>
 
-  <main id="play" class="shell">
+  <main id="play" class="shell" tabindex="-1">
     <noscript><p>Çizim yapmak için JavaScript'i aç.</p></noscript>
     <p class="notice" id="notice" role="status" hidden></p>
     <div class="workbench">

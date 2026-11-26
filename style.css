@@ -44,6 +44,10 @@ main { padding-block: 1.2rem 1.15rem; }
   min-height: 2.5rem; margin-bottom: .45rem; overflow-wrap: anywhere;
 }
 .board-head span { font-size: .92rem; font-weight: 650; color: #4f4439; }
+.board-controls { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: .4rem .7rem; }
+.board-head .turn-clock { display: inline-flex; align-items: baseline; gap: .4rem; white-space: nowrap; }
+.turn-clock output { min-width: 2.5ch; font-size: 1.08rem; font-variant-numeric: tabular-nums; color: var(--ink); }
+.turn-clock[data-low] output { color: var(--red-dark); }
 .paper {
   position: relative; width: min(100%, 24rem); margin-inline: auto; background: var(--paper);
   border: 1px solid #a99b89; box-shadow: 2px 3px 0 #c6b7a4;

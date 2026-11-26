@@ -6,10 +6,10 @@
   <meta name="theme-color" content="#eeeae1">
   <meta name="description" content="Bir çizgi ekle, sıranı arkadaşına gönder. Son turda hepinizin çizdiği ortak portre ortaya çıksın.">
   <title>Elden Ele Portre</title>
-  <link rel="stylesheet" href="style.css?v=2">
+  <link rel="stylesheet" href="style.css?v=3">
   <script defer src="codec.js"></script>
   <script defer src="rooms.js"></script>
-  <script defer src="game.js?v=3"></script>
+  <script defer src="game.js?v=4"></script>
 </head>
 <body>
   <a class="skip" id="skip-to-game" href="#play">Oyuna geç</a>
@@ -51,6 +51,7 @@
         <section id="room-lobby" class="phase" hidden>
           <h2 id="lobby-title" tabindex="-1">Oyuncular bekleniyor.</h2>
           <p id="lobby-status"></p>
+          <p id="lobby-rules" hidden>İlk tur 60 saniye. Bir oyuncu erken bitirirse sonraki turlar 10 saniye kısalır. En kısa tur 20 saniye.</p>
           <form id="join-room" class="phase" hidden>
             <label for="join-name">Takma adın</label>
             <input id="join-name" type="text" maxlength="20" autocomplete="nickname" placeholder="Örn. Deniz" required>
@@ -89,6 +90,7 @@
           <input id="room-link" class="share-field" readonly inputmode="url">
           <button type="button" id="copy-room" class="quiet">Oda linkini kopyala</button>
           <button type="button" id="skip-turn" class="quiet" hidden>Bu sırayı geç</button>
+          <button type="button" id="finish-portrait" class="quiet" hidden>Portreyi bitir</button>
         </section>
 
         <section id="progress" class="progress" hidden aria-label="Oyun sırası">
@@ -98,7 +100,13 @@
       </aside>
 
       <section class="board" aria-label="Çizim alanı">
-        <header class="board-head"><span id="art-caption">Örnek portre</span><button type="button" id="guide" class="quiet" aria-pressed="true" hidden>Kılavuz</button></header>
+        <header class="board-head">
+          <span id="art-caption">Örnek portre</span>
+          <div class="board-controls">
+            <span id="turn-clock" class="turn-clock" hidden>Kalan süre <output id="turn-time" role="timer" aria-live="off">1:00</output></span>
+            <button type="button" id="guide" class="quiet" aria-pressed="true" hidden>Kılavuz</button>
+          </div>
+        </header>
         <div id="drawing-tools" class="tool-row drawing-tools" hidden>
           <div class="swatches" id="palette" role="group" aria-label="Renkler"></div>
           <label for="brush-size">Kalem <select id="brush-size"><option value="0">İnce</option><option value="1" selected>Orta</option><option value="2">Kalın</option></select></label>

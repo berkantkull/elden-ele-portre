@@ -2,7 +2,9 @@
 
 [Oyunu aç](https://berkantkull.github.io/elden-ele-portre/)
 
-2–6 kişi ortak bir portre çizer. Odayı kuran kişi bağlantıyı bir kez paylaşır. Oyuncular takma adla katılır ve katılım sırasına göre çizer. Sırası gelen kişi turunu bitirdiğinde herkesin ekranı güncellenir. Odayı kuran kişi bir turu atlayabilir. Final aynı bağlantıda açılır.
+2–6 kişi ortak bir portre çizer. Odayı kuran kişi bağlantıyı bir kez paylaşır. Oyuncular takma adla katılır. Sıra herkesi dolaştığında yeniden ilk oyuncuya döner.
+
+İlk oyuncunun 60 saniyesi vardır. Bir oyuncu **Turu bitir**'e bastığında sonraki turların süresi 10 saniye kısalır ve en az 20 saniye olur. Süre dolunca kaydedilen çizgiler portreye eklenir ve sıra otomatik geçer. Oda sahibi bir turu atlayabilir veya **Portreyi bitir** ile finali açabilir. Final aynı bağlantıda görünür.
 
 - Fare, dokunma, kalem veya klavyeyle çizim.
 - Kılavuz, renk ve kalem seçimi, kendi turunda geri alma.

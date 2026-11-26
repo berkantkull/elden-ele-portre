@@ -20,6 +20,7 @@ const roles = {
   hair: ['Saçı çiz', 'Saç, şapka veya aklına gelen başka bir şey ekle.'],
   finish: ['Son detayları ekle', 'Saç, aksesuar, kıyafet veya portreyi tamamlayacak bir ayrıntı çiz.'],
   details: ['Son detayları ekle', 'Bir aksesuar, kıyafet veya portreyi tamamlayacak küçük bir ayrıntı ekle.'],
+  extra: ['Bir detay daha çiz', 'Saç, kıyafet, bir aksesuar veya aklına gelen başka bir şey ekle.'],
   base: ['Yüzü başlat', 'Yüzün ana hatlarını ve dilediğin birkaç yüz özelliğini çiz.'],
   ending: ['Portreyi tamamla', 'Eksik yüz özelliklerini çiz ve son detaylarını ekle.']
 };
@@ -33,7 +34,7 @@ const turnPlans = {
 const roleLabels = {
   base: 'Yüz', ending: 'Son detaylar', shape: 'Yüz çizgisi', eyes: 'Gözler',
   nose: 'Burun', mouth: 'Ağız', center: 'Burun ve ağız', features: 'Yüz özellikleri',
-  hair: 'Saç', finish: 'Son detaylar', details: 'Son detaylar'
+  hair: 'Saç', finish: 'Son detaylar', details: 'Son detaylar', extra: 'Ek detay'
 };
 
 const line = (color, weight, points) => ({ color, weight, points });
@@ -91,6 +92,20 @@ let roomTimer = 0;
 let roomEpoch = 0;
 let roomBusy = false;
 let roomUnavailable = false;
+let roomClockOffset = 0;
+let clockTimer = 0;
+let expiredTurn = null;
+let draftTimer = 0;
+let draftSequence = 0;
+
+const roomTurn = () => room.turnIndex ?? room.turns.length;
+const secondsLeft = () => Math.max(0, Math.ceil((room.deadline - Date.now() - roomClockOffset) / 1000));
+const turnExpired = () => Boolean(room?.deadline && secondsLeft() === 0);
+
+function roleFor(index, total) {
+  const role = turnPlans[total][index] ?? 'extra';
+  return role === 'ending' && room?.timed ? 'features' : role;
+}
 
 function message(text) {
   const notice = get('notice');
@@ -99,7 +114,7 @@ function message(text) {
 }
 
 function draftKey() {
-  return 'elden-ele-draft:' + location.hash + (room ? ':' + room.turns.length : '');
+  return 'elden-ele-draft:' + location.hash + (room ? ':' + roomTurn() : '');
 }
 
 function persistDraft() {
@@ -142,22 +157,73 @@ function updateProgress() {
   list.replaceChildren();
   if (!game) return;
 
-  for (let round = 0; round < game.total; round++) {
+  const timed = room?.timed && room.status === 'drawing';
+  const current = timed ? roomTurn() : game.turns.length;
+  const lapStart = timed ? current - current % game.total : 0;
+  for (let slot = 0; slot < game.total; slot++) {
     const item = document.createElement('li');
-    const label = roleLabels[turnPlans[game.total][round]];
+    const index = lapStart + slot;
     const person = document.createElement('span');
-    person.textContent = participantName(round);
-    item.append(person, ' · ' + label);
-    if (round < game.turns.length) item.append(game.turns[round].skipped ? ' · Geçildi' : ' ✓');
-    else if (round === game.turns.length && room?.status !== 'lobby') item.setAttribute('aria-current', 'step');
+    person.textContent = room?.timed ? room.players[slot]?.name || (slot + 1) + '. oyuncu' : participantName(slot);
+    item.append(person, ' · ' + roleLabels[roleFor(index, game.total)]);
+    if (timed && index < current) {
+      item.append(game.turns.some(turn => turn.index === index) ? ' ✓' : ' · Geçildi');
+    } else if (!room?.timed && index < game.turns.length) {
+      item.append(game.turns[index].skipped ? ' · Geçildi' : ' ✓');
+    } else if (index === current && (!room || room.status === 'drawing')) {
+      item.setAttribute('aria-current', 'step');
+    }
     list.append(item);
   }
 }
 
 function updateTools() {
-  get('undo').disabled = roomBusy || !draft.length || Boolean(activeStroke);
-  get('finish-turn').disabled = roomBusy || !draft.length || Boolean(activeStroke);
+  const disabled = roomBusy || !draft.length || Boolean(activeStroke) || turnExpired();
+  get('undo').disabled = disabled;
+  get('finish-turn').disabled = disabled;
   get('draw-limit').textContent = draft.length === codec.strokeLimit ? 'Bu tur için çizgi sınırına ulaştın.' : '';
+}
+
+function syncClock() {
+  const clock = get('turn-clock');
+  clock.hidden = !room?.deadline;
+  if (clock.hidden) {
+    clearInterval(clockTimer);
+    clockTimer = 0;
+    return;
+  }
+  const seconds = secondsLeft();
+  const label = Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
+  if (get('turn-time').textContent !== label) get('turn-time').textContent = label;
+  clock.toggleAttribute('data-low', seconds <= 10);
+  if (!clockTimer) clockTimer = setInterval(syncClock, 200);
+  if (!seconds && expiredTurn !== roomTurn()) {
+    expiredTurn = roomTurn();
+    if (phase === 'drawing') {
+      resetPointer();
+      updateTools();
+      board.removeAttribute('data-editing');
+      requestPaint();
+    }
+    if (!roomBusy) refreshRoom();
+  }
+}
+
+function queueRoomDraft() {
+  if (!room?.deadline || phase !== 'drawing' || turnExpired() || draftTimer) return;
+  const epoch = roomEpoch;
+  const turn = roomTurn();
+  draftTimer = setTimeout(async () => {
+    draftTimer = 0;
+    if (epoch !== roomEpoch || phase !== 'drawing' || roomTurn() !== turn || turnExpired()) return;
+    draftSequence = Math.max(draftSequence + 1, Date.now());
+    const strokes = codec.compact(activeStroke ? [...draft, activeStroke] : draft);
+    try {
+      await portraitRooms.act('draft', { room: roomCode, turn, sequence: draftSequence, strokes }, roomSession.token);
+    } catch (problem) {
+      if (epoch === roomEpoch && room && roomTurn() === turn && !problem.status) queueRoomDraft();
+    }
+  }, 650);
 }
 
 function showPhase(next, moveFocus = false) {
@@ -174,15 +240,17 @@ function showPhase(next, moveFocus = false) {
   get('guide').setAttribute('aria-pressed', guides);
   get('drawing-tools').hidden = !drawing;
   get('finish-controls').hidden = !drawing;
-  board.toggleAttribute('data-editing', drawing);
+  board.toggleAttribute('data-editing', drawing && !turnExpired());
   board.tabIndex = drawing ? 0 : -1;
 
   if (phase === 'setup') {
     get('art-caption').textContent = 'Örnek portre';
   } else if (drawing) {
-    const index = game.turns.length;
-    const [title, help] = roles[turnPlans[game.total][index]];
-    get('turn-index').textContent = (index + 1) + '. tur / ' + game.total;
+    const index = room ? roomTurn() : game.turns.length;
+    const [title, help] = roles[roleFor(index, game.total)];
+    get('turn-index').textContent = room?.timed
+      ? (Math.floor(index / game.total) + 1) + '. tur · Sıra ' + (index % game.total + 1) + ' / ' + game.total
+      : (index + 1) + '. tur / ' + game.total;
     get('art-caption').textContent = 'Çizim alanı';
     get('role-title').textContent = title;
     get('role-help').textContent = help;
@@ -206,6 +274,7 @@ function showPhase(next, moveFocus = false) {
     get('art-caption').textContent = room ? 'Ortak çizim' : 'Oda';
     if (moveFocus) get('wait-title').focus();
   }
+  syncClock();
   updateProgress();
   requestPaint();
 }
@@ -358,17 +427,19 @@ function pointerPoint(event) {
 }
 
 function startStroke(point) {
-  if (roomBusy || draft.length >= codec.strokeLimit) {
+  if (roomBusy || turnExpired() || draft.length >= codec.strokeLimit) {
     updateTools();
     return false;
   }
   activeStroke = line(brushColor, Number(get('brush-size').value), point.slice());
+  queueRoomDraft();
   updateTools();
   requestPaint();
   return true;
 }
 
 function continueStroke([x, y]) {
+  if (turnExpired()) return;
   const points = activeStroke.points;
   if (points[points.length - 2] === x && points[points.length - 1] === y) return;
   if (points.length >= codec.rawPointLimit * 2) {
@@ -378,6 +449,7 @@ function continueStroke([x, y]) {
       : points.filter((_, index) => (index >> 1) % 2 === 0 || index >= points.length - 2);
   }
   activeStroke.points.push(x, y);
+  queueRoomDraft();
   requestPaint();
 }
 
@@ -388,6 +460,7 @@ function endStroke() {
     persistDraft();
   }
   activeStroke = null;
+  queueRoomDraft();
   keyboardDrawing = false;
   pointerId = null;
   updateTools();
@@ -420,7 +493,7 @@ for (const name of ['pointercancel', 'lostpointercapture']) {
 
 const moves = { ArrowLeft: [-1, 0], ArrowUp: [0, -1], ArrowRight: [1, 0], ArrowDown: [0, 1] };
 board.addEventListener('keydown', event => {
-  if (phase !== 'drawing' || pointerId !== null) return;
+  if (phase !== 'drawing' || pointerId !== null || turnExpired()) return;
   const move = moves[event.key];
   if (move) {
     event.preventDefault();
@@ -451,8 +524,10 @@ get('guide').addEventListener('click', () => {
   requestPaint();
 });
 get('undo').addEventListener('click', () => {
+  if (turnExpired()) return;
   draft.pop();
   persistDraft();
+  queueRoomDraft();
   updateTools();
   requestPaint();
 });
@@ -470,10 +545,10 @@ get('start').addEventListener('click', () => {
 });
 
 get('finish-turn').addEventListener('click', () => {
-  if (phase !== 'drawing' || !draft.length || activeStroke || roomBusy) return;
+  if (phase !== 'drawing' || !draft.length || activeStroke || roomBusy || turnExpired()) return;
   if (room) {
     const key = draftKey();
-    runRoomAction('turn', { turn: room.turns.length, strokes: codec.compact(draft) }, () => forgetDraft(key));
+    runRoomAction('turn', { turn: roomTurn(), strokes: codec.compact(draft) }, () => forgetDraft(key));
     return;
   }
   const name = codec.safeName(nameInput.value);
@@ -524,7 +599,10 @@ get('copy-room').addEventListener('click', () => copyLink(get('room-link')));
 function leaveRoomBinding() {
   roomEpoch++;
   clearTimeout(roomTimer);
+  clearTimeout(draftTimer);
   roomTimer = 0;
+  draftTimer = 0;
+  expiredTurn = null;
   roomCode = null;
   room = null;
   roomSession = null;
@@ -547,16 +625,21 @@ function updateRoomButtons() {
   get('start-room').disabled = roomBusy || room.players.length < 2;
   get('skip-turn').hidden = !host || room.status !== 'drawing';
   get('skip-turn').disabled = roomBusy;
+  get('finish-portrait').hidden = !host || !room.timed || room.status !== 'drawing';
+  get('finish-portrait').disabled = roomBusy;
   if (phase === 'drawing') updateTools();
 }
 
 function applyRoom(next, moveFocus = false) {
   if (next.code !== roomCode || (room && next.version < room.version)) return;
-  const stillDrawing = phase === 'drawing' && room?.current === next.current;
+  const stillDrawing = phase === 'drawing' && room?.current === next.current && roomTurn() === (next.turnIndex ?? next.turns.length);
   if (phase === 'drawing' && !stillDrawing) forgetDraft();
+  if (Number.isFinite(next.serverNow)) roomClockOffset = next.serverNow - Date.now();
   room = next;
   game = { total: next.status === 'lobby' ? next.capacity : next.players.length, turns: next.turns };
   if (!stillDrawing) {
+    clearTimeout(draftTimer);
+    draftTimer = 0;
     draft = [];
     resetPointer();
   }
@@ -566,6 +649,7 @@ function applyRoom(next, moveFocus = false) {
     const host = next.host === roomSession?.id;
     const open = next.players.length < next.capacity;
     get('lobby-title').textContent = member ? 'Oyuncular bekleniyor.' : open ? 'Arkadaşlarına katıl.' : 'Oda dolu.';
+    get('lobby-rules').hidden = !next.timed;
     const joined = next.players.length + ' / ' + next.capacity + ' oyuncu. ';
     get('lobby-status').textContent = joined + (host
       ? next.players.length < 2 ? 'Linki gruba gönder. Başlamak için en az iki kişi gerekli.' : 'Herkes hazırsa oyunu başlat.'
@@ -576,8 +660,9 @@ function applyRoom(next, moveFocus = false) {
   } else if (next.current === roomSession?.id) {
     if (!stillDrawing) recoverDraft();
     showPhase('drawing', moveFocus);
+    if (!stillDrawing && draft.length) queueRoomDraft();
   } else {
-    const upcoming = next.players[next.turns.length];
+    const upcoming = next.players.find(player => player.id === next.current);
     get('wait-title').textContent = 'Sıra ' + upcoming.name + ' adlı oyuncuda.';
     get('wait-status').textContent = 'Tur bitince bu sayfa otomatik güncellenecek.';
     showPhase('room-wait', moveFocus);
@@ -600,6 +685,7 @@ async function refreshRoom() {
     if (roomUnavailable) message('');
     roomUnavailable = false;
     if (result.room) applyRoom(result.room);
+    else if (Number.isFinite(result.serverNow)) roomClockOffset = result.serverNow - Date.now();
   } catch (problem) {
     if (epoch !== roomEpoch) return;
     if (!roomUnavailable) message(problem.message);
@@ -650,7 +736,7 @@ async function runRoomAction(action, details, onSuccess = () => {}) {
 
 get('create-room').addEventListener('submit', event => {
   event.preventDefault();
-  runRoomAction('create', { name: get('host-name').value, capacity: Number(get('party').value) });
+  runRoomAction('create', { name: get('host-name').value, capacity: Number(get('party').value), timed: true });
 });
 get('join-room').addEventListener('submit', event => {
   event.preventDefault();
@@ -658,9 +744,16 @@ get('join-room').addEventListener('submit', event => {
 });
 get('start-room').addEventListener('click', () => runRoomAction('start', {}));
 get('skip-turn').addEventListener('click', () => {
-  if (room?.status === 'drawing' && confirm('Sıradaki oyuncunun turu atlanacak. Devam edilsin mi?')) {
-    runRoomAction('skip', { turn: room.turns.length });
+  if (room?.status === 'drawing') {
+    const turn = roomTurn();
+    if (confirm('Bu tur atlanacak. Devam edilsin mi?')) runRoomAction('skip', { turn });
   }
+});
+get('finish-portrait').addEventListener('click', () => {
+  if (room?.status !== 'drawing') return;
+  const details = { turn: roomTurn() };
+  if (phase === 'drawing' && !turnExpired()) details.strokes = codec.compact(activeStroke ? [...draft, activeStroke] : draft);
+  if (confirm('Portre tamamlansın mı? Tamamladıktan sonra yeni çizgi eklenemez.')) runRoomAction('finish', details);
 });
 
 get('replay').addEventListener('click', () => {
@@ -673,11 +766,11 @@ get('replay').addEventListener('click', () => {
   replayCount = 0;
   const next = () => {
     if (phase !== 'complete') return;
-    if (replayCount === game.total) {
+    if (replayCount === game.turns.length) {
       stopReplay();
     } else {
       const index = replayCount++;
-      get('art-caption').textContent = participantName(index) + ' · ' + roleLabels[turnPlans[game.total][index]];
+      get('art-caption').textContent = game.turns[index].name + ' · ' + roleLabels[roleFor(game.turns[index].index ?? index, game.total)];
       replayTimer = setTimeout(next, 850);
     }
     requestPaint();

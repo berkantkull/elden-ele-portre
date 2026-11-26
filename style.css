@@ -1,0 +1,119 @@
+:root {
+  color-scheme: light;
+  --page: #eeeae1;
+  --paper: #fffaf0;
+  --ink: #221d1a;
+  --muted: #62584f;
+  --line: #bcb0a0;
+  --red: #a3382b;
+  --red-dark: #7d2a21;
+  font: 100%/1.55 Arial, Helvetica, sans-serif;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--ink); }
+[hidden] { display: none !important; }
+.shell { width: min(100% - 3rem, 66rem); margin-inline: auto; }
+h1, h2, p { margin: 0; }
+a { color: inherit; text-underline-offset: .2em; }
+button, input, select { font: inherit; }
+button { cursor: pointer; }
+button:disabled { opacity: .48; cursor: default; }
+:focus-visible { outline: 3px solid var(--red); outline-offset: 3px; }
+.sr-only, .skip:not(:focus) {
+  position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden;
+  white-space: nowrap; clip-path: inset(50%);
+}
+.skip:focus { position: absolute; z-index: 2; inset: .5rem auto auto .5rem; background: var(--paper); padding: .6rem; }
+
+.mast {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .7rem 1rem;
+  padding-block: 1.55rem .9rem; border-bottom: 2px solid var(--ink);
+}
+.mast h1 { font: 700 clamp(2.4rem, 5vw, 4.1rem)/1 Georgia, "Times New Roman", serif; letter-spacing: -.045em; }
+.mast em { color: var(--red); font-weight: 400; }
+main { padding-block: 1.2rem 1.15rem; }
+.notice {
+  margin-bottom: .8rem; border-inline-start: 3px solid var(--red); padding: .42rem .65rem;
+  background: #fcf4e7; overflow-wrap: anywhere;
+}
+.workbench { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(17rem, .85fr); grid-template-areas: "board side"; align-items: stretch; }
+.board { grid-area: board; min-width: 0; padding: .7rem clamp(.7rem, 2.75vw, 1.65rem) 1rem; background: #dfd4c4; border: 1px solid var(--line); }
+.board-head {
+  display: flex; align-items: center; justify-content: space-between; gap: .55rem;
+  min-height: 2.5rem; margin-bottom: .45rem; overflow-wrap: anywhere;
+}
+.board-head span { font-size: .92rem; font-weight: 650; color: #4f4439; }
+.paper {
+  position: relative; width: min(100%, 24rem); margin-inline: auto; background: var(--paper);
+  border: 1px solid #a99b89; box-shadow: 2px 3px 0 #c6b7a4;
+}
+canvas { display: block; width: 100%; height: auto; aspect-ratio: 4 / 5; }
+canvas[data-editing] { cursor: crosshair; touch-action: none; }
+canvas:focus-visible { outline-offset: 2px; }
+.drawing-tools, .finish-row { width: min(100%, 29rem); margin-inline: auto; }
+.drawing-tools { margin-bottom: .65rem; }
+.tool-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .5rem .8rem; }
+.tool-row label { display: flex; align-items: center; gap: .45rem; font-size: .9rem; }
+.swatches { display: inline-flex; gap: .32rem; flex-wrap: wrap; }
+.swatch {
+  position: relative; border: 1px solid #676057; border-radius: 50%; padding: 0;
+  width: 2.05rem; height: 2.05rem; background: var(--swatch);
+}
+.swatch[aria-pressed="true"] { outline: 2px solid #30231e; outline-offset: 2px; }
+.swatch:focus-visible { outline-color: var(--red); }
+.finish-row { min-height: 2.6rem; margin-top: .7rem; }
+.draw-limit { margin-left: auto; color: #4f3d34; font-size: .86rem; }
+.side { grid-area: side; padding: clamp(1rem, 3.25vw, 2.35rem); background: var(--paper); border: 1px solid var(--line); border-inline-start: 0; }
+.phase { display: grid; align-content: start; gap: .7rem; }
+.phase h2 { font: 700 clamp(1.6rem, 2.6vw, 2.45rem)/1.06 Georgia, "Times New Roman", serif; letter-spacing: -.03em; }
+.phase > p { color: var(--muted); }
+.phase > label { margin-top: .26rem; font-weight: 650; }
+.phase button { justify-self: start; }
+.phase input, .phase select { width: 100%; }
+.phase select { max-width: 9rem; }
+.phase .primary { margin-top: .15rem; }
+.optional { color: var(--muted); font-size: .89rem; font-weight: 400; }
+.turn-index { color: var(--red) !important; font-size: .92rem; font-weight: 700; }
+input, select {
+  min-height: 2.65rem; min-width: 0; border: 1px solid #8b7e70; border-radius: 3px;
+  padding: .4rem .62rem; color: var(--ink); background-color: #fffcf5;
+}
+select {
+  appearance: none; padding-right: 1.75rem;
+  background-image: linear-gradient(45deg, transparent 50%, #514439 50%), linear-gradient(135deg, #514439 50%, transparent 50%);
+  background-position: calc(100% - 13px) 55%, calc(100% - 8px) 55%; background-size: 5px 5px; background-repeat: no-repeat;
+}
+.share-field { font-size: .9rem; }
+.primary, .quiet {
+  min-height: 2.55rem; padding: .41rem .75rem; border-radius: 3px; border: 1px solid #746252;
+  color: var(--ink); background: transparent; font-size: .95rem; font-weight: 650;
+}
+.quiet:hover:not(:disabled) { background: #221d1a0c; }
+.primary { background: var(--red); color: #fff9f2; border-color: var(--red); }
+.primary:hover:not(:disabled) { background: var(--red-dark); border-color: var(--red-dark); }
+#guide { min-height: 2.1rem; padding: .21rem .51rem; font-size: .86rem; }
+#guide[aria-pressed="true"] { background: #f5ebde; }
+.final-actions { display: flex; flex-wrap: wrap; gap: .45rem; }
+.progress { margin-top: clamp(1rem, 3vw, 2.15rem); padding-top: .85rem; border-top: 1px solid var(--line); }
+.progress h2 { font-size: 1rem; }
+.progress ol { padding-inline-start: 1.45rem; margin-block: .35rem 0; }
+.progress li { padding: .28rem 0; color: var(--muted); overflow-wrap: anywhere; }
+.progress li[aria-current] { color: var(--red-dark); font-weight: 700; }
+.progress li::marker { font-variant-numeric: tabular-nums; }
+.progress li span { font-weight: 650; }
+.site-footer { display: flex; justify-content: space-between; gap: .45rem; flex-wrap: wrap; border-top: 1px solid var(--line); color: var(--muted); padding-block: .7rem 1.2rem; font-size: .91rem; }
+
+@media (max-width: 45rem) {
+  .shell { width: calc(100% - 1.5rem); }
+  .mast { padding-top: 1rem; }
+  .workbench { grid-template-columns: minmax(0, 1fr); grid-template-areas: "side" "board"; }
+  .side { border-inline-start: 1px solid var(--line); border-bottom: 0; }
+  .phase { gap: .55rem; }
+  .progress { margin-top: .8rem; padding-top: .55rem; }
+  .progress ol { display: grid; grid-template-columns: 1fr 1fr; column-gap: .7rem; }
+  .swatch { width: 2rem; height: 2rem; }
+}
+@media (max-width: 23rem) {
+  .draw-limit { order: 3; width: 100%; margin: 0; }
+}

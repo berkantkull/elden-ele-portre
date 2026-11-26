@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#eeeae1">
+  <meta name="description" content="Bir çizgi ekle, sıranı arkadaşına gönder. Son turda hepinizin çizdiği ortak portre ortaya çıksın.">
+  <title>Elden Ele Portre</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="codec.js"></script>
+  <script defer src="game.js"></script>
+</head>
+<body>
+  <a class="skip" href="#play">Oyuna geç</a>
+  <header class="mast shell">
+    <h1>Elden Ele <em>Portre</em></h1>
+    <button type="button" id="new-game" class="quiet" hidden>Yeni oyun</button>
+  </header>
+
+  <main id="play" class="shell">
+    <noscript><p>Çizim yapmak için JavaScript'i aç.</p></noscript>
+    <p class="notice" id="notice" role="status" hidden></p>
+    <div class="workbench">
+      <aside class="side" aria-label="Oyun kontrolleri">
+        <section id="setup" class="phase">
+          <h2>Bir portreyi sırayla çiz.</h2>
+          <p>Her oyuncu bir parça ekler. Turunu bitirince yeni bağlantıyı sıradaki kişiye gönder.</p>
+          <label for="party">Kaç kişi oynayacak?</label>
+          <select id="party">
+            <option value="2">2 kişi</option><option value="3">3 kişi</option><option value="4" selected>4 kişi</option><option value="5">5 kişi</option><option value="6">6 kişi</option>
+          </select>
+          <button type="button" id="start" class="primary">Oyunu başlat</button>
+        </section>
+
+        <section id="drawing" class="phase" hidden>
+          <p class="turn-index" id="turn-index"></p>
+          <h2 id="role-title" tabindex="-1"></h2>
+          <p id="role-help"></p>
+          <label for="player-name">Adın <span class="optional">(isteğe bağlı)</span></label>
+          <input id="player-name" type="text" maxlength="20" autocomplete="off" placeholder="Örn. Deniz">
+        </section>
+
+        <section id="handoff" class="phase" hidden>
+          <h2 id="handoff-title" tabindex="-1">Sıra sonraki oyuncuda.</h2>
+          <p>Bu bağlantıyı sıradaki oyuncuya gönder. Açtığında çizdiklerin hazır olacak.</p>
+          <label for="turn-link">Sonraki tur bağlantısı</label>
+          <input id="turn-link" class="share-field" readonly inputmode="url">
+          <button type="button" class="primary" id="copy-turn">Bağlantıyı kopyala</button>
+          <button type="button" class="quiet" id="same-device">Bu cihazda devam et</button>
+        </section>
+
+        <section id="complete" class="phase" hidden>
+          <h2 id="final-title" tabindex="-1">Portre tamamlandı.</h2>
+          <p>Katkıları sırayla izle veya ortak portreyi herkese gönder.</p>
+          <div class="final-actions">
+            <button type="button" class="primary" id="download">PNG indir</button>
+            <button type="button" class="quiet" id="replay">Turları izle</button>
+          </div>
+          <label for="final-link">Portre bağlantısı</label>
+          <input id="final-link" class="share-field" readonly inputmode="url">
+          <button type="button" class="quiet" id="copy-final">Bağlantıyı kopyala</button>
+        </section>
+
+        <section id="progress" class="progress" hidden aria-label="Oyun sırası">
+          <h2>Oyun sırası</h2>
+          <ol id="players"></ol>
+        </section>
+      </aside>
+
+      <section class="board" aria-label="Çizim alanı">
+        <header class="board-head"><span id="art-caption">Örnek portre</span><button type="button" id="guide" class="quiet" aria-pressed="true" hidden>Kılavuz</button></header>
+        <div id="drawing-tools" class="tool-row drawing-tools" hidden>
+          <div class="swatches" id="palette" role="group" aria-label="Renkler"></div>
+          <label for="brush-size">Kalem <select id="brush-size"><option value="0">İnce</option><option value="1" selected>Orta</option><option value="2">Kalın</option></select></label>
+        </div>
+        <div class="paper"><canvas width="512" height="640" id="portrait" tabindex="-1" aria-label="Portre tuvali" aria-describedby="keyboard-help">Tarayıcın çizim alanını desteklemiyor.</canvas></div>
+        <p id="keyboard-help" class="sr-only">Ok tuşlarıyla işaretçiyi taşı. Enter ile çizime başla veya bitir. Boşluk tuşuyla nokta koy.</p>
+        <div id="finish-controls" class="tool-row finish-row" hidden>
+          <button type="button" id="undo" class="quiet" disabled>Geri al</button>
+          <span id="draw-limit" class="draw-limit" aria-live="polite"></span>
+          <button type="button" id="finish-turn" class="primary" disabled>Turu bitir</button>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="shell site-footer">
+    <span>Çizimler oyun bağlantısıyla taşınır.</span>
+    <a href="https://github.com/berkantkull/elden-ele-portre">GitHub</a>
+  </footer>
+</body>
+</html>

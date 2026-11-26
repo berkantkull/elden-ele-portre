@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#f1f2ee">
   <meta name="description" content="Bir oda aç, arkadaşlarını çağır ve sırayla ortak bir portre çiz.">
   <title>Elden Ele Portre</title>
-  <link rel="stylesheet" href="style.css?v=4">
+  <link rel="stylesheet" href="style.css?v=5">
   <script defer src="codec.js"></script>
   <script defer src="rooms.js"></script>
   <script defer src="game.js?v=5"></script>
@@ -85,10 +85,14 @@
 
         <section id="room-actions" class="phase room-actions" hidden>
           <label for="room-link">Oda bağlantısı</label>
-          <input id="room-link" class="share-field" readonly inputmode="url">
-          <button type="button" id="copy-room" class="quiet">Oda linkini kopyala</button>
-          <button type="button" id="skip-turn" class="quiet" hidden>Bu sırayı geç</button>
-          <button type="button" id="finish-portrait" class="quiet" hidden>Portreyi bitir</button>
+          <div class="room-link-row">
+            <input id="room-link" class="share-field" readonly inputmode="url">
+            <button type="button" id="copy-room" class="quiet" aria-label="Oda bağlantısını kopyala">Kopyala</button>
+          </div>
+          <div class="room-admin">
+            <button type="button" id="skip-turn" class="quiet" hidden>Bu sırayı geç</button>
+            <button type="button" id="finish-portrait" class="quiet" hidden>Portreyi bitir</button>
+          </div>
         </section>
 
         <section id="progress" class="progress" hidden aria-label="Oyun sırası">
@@ -110,7 +114,9 @@
           <div class="swatches" id="palette" role="group" aria-label="Renkler"></div>
           <label for="brush-size">Kalem <select id="brush-size"><option value="0">İnce</option><option value="1" selected>Orta</option><option value="2">Kalın</option></select></label>
         </div>
-        <div class="paper"><canvas width="512" height="640" id="portrait" tabindex="-1" aria-label="Portre tuvali" aria-describedby="keyboard-help">Tarayıcın çizim alanını desteklemiyor.</canvas></div>
+        <div class="canvas-fit">
+          <div class="paper"><canvas width="512" height="640" id="portrait" tabindex="-1" aria-label="Portre tuvali" aria-describedby="keyboard-help">Tarayıcın çizim alanını desteklemiyor.</canvas></div>
+        </div>
         <p id="keyboard-help" class="sr-only">Ok tuşlarıyla işaretçiyi taşı. Enter ile çizime başla veya bitir. Boşluk tuşuyla nokta koy.</p>
         <div id="finish-controls" class="tool-row finish-row" hidden>
           <button type="button" id="undo" class="quiet" disabled>Geri al</button>

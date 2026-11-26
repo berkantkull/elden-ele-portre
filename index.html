@@ -3,25 +3,21 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#eeeae1">
-  <meta name="description" content="Bir çizgi ekle, sıranı arkadaşına gönder. Son turda hepinizin çizdiği ortak portre ortaya çıksın.">
+  <meta name="theme-color" content="#f1f2ee">
+  <meta name="description" content="Bir oda aç, arkadaşlarını çağır ve sırayla ortak bir portre çiz.">
   <title>Elden Ele Portre</title>
-  <link rel="stylesheet" href="style.css?v=3">
+  <link rel="stylesheet" href="style.css?v=4">
   <script defer src="codec.js"></script>
   <script defer src="rooms.js"></script>
-  <script defer src="game.js?v=4"></script>
+  <script defer src="game.js?v=5"></script>
 </head>
 <body>
   <a class="skip" id="skip-to-game" href="#play">Oyuna geç</a>
-  <header class="mast shell">
-    <h1>Elden Ele <em>Portre</em></h1>
-    <button type="button" id="new-game" class="quiet" hidden>Yeni oyun</button>
-  </header>
-
   <main id="play" class="shell" tabindex="-1">
     <noscript><p>Çizim yapmak için JavaScript'i aç.</p></noscript>
     <p class="notice" id="notice" role="status" hidden></p>
     <div class="workbench">
+      <h1 class="wordmark">Elden Ele Portre</h1>
       <aside class="side" aria-label="Oyun kontrolleri">
         <section id="setup" class="phase">
           <h2>Bir portreyi sırayla çiz.</h2>
@@ -33,9 +29,11 @@
           <form id="create-room" class="phase">
             <label for="host-name">Takma adın</label>
             <input id="host-name" type="text" maxlength="20" autocomplete="nickname" placeholder="Örn. Deniz" required>
-            <button type="submit" class="primary">Oda kur</button>
+            <div class="setup-actions">
+              <button type="submit" class="primary">Oda kur</button>
+              <button type="button" id="start" class="quiet">Aynı cihazda oyna</button>
+            </div>
           </form>
-          <button type="button" id="start" class="quiet">Aynı cihazda oyna</button>
         </section>
 
         <section id="drawing" class="phase" hidden>
@@ -97,6 +95,7 @@
           <h2>Oyun sırası</h2>
           <ol id="players"></ol>
         </section>
+        <button type="button" id="new-game" class="quiet new-game" hidden>Yeni oyun</button>
       </aside>
 
       <section class="board" aria-label="Çizim alanı">

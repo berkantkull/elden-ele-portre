@@ -8,7 +8,7 @@ const wide = board.width;
 const tall = board.height;
 const phases = ['setup', 'drawing', 'handoff', 'complete', 'room-lobby', 'room-wait'];
 const nameInput = get('player-name');
-const canvasBackground = '#fffaf0';
+const canvasBackground = '#ffffff';
 
 const roles = {
   shape: ['Yüzü çiz', 'Yüzün dış çizgisini, kulakları ve boynu ekle.'],
@@ -380,7 +380,7 @@ function paintTurns(target, turns) {
 
 function paintGuides() {
   context.save();
-  context.strokeStyle = '#85695555';
+  context.strokeStyle = '#54658f58';
   context.lineWidth = 1.3;
   context.setLineDash([6, 8]);
   context.beginPath();
@@ -405,7 +405,7 @@ function paint() {
   if (cursor && document.activeElement === board) {
     const [x, y] = cursor;
     context.beginPath();
-    context.strokeStyle = '#9a3025';
+    context.strokeStyle = '#1f44bc';
     context.lineWidth = 1.2;
     context.arc(x * wide / 255, y * tall / 255, 7, 0, Math.PI * 2);
     context.stroke();
@@ -613,7 +613,7 @@ function leaveRoomBinding() {
 
 function updateRoomButtons() {
   get('start').disabled = roomBusy;
-  get('create-room').querySelector('button').disabled = roomBusy;
+  get('create-room').querySelector('button[type="submit"]').disabled = roomBusy;
   get('join-room').querySelector('button').disabled = roomBusy;
   if (!room) return;
 

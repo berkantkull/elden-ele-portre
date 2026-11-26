@@ -95,6 +95,7 @@ select {
 #guide { min-height: 2.1rem; padding: .21rem .51rem; font-size: .86rem; }
 #guide[aria-pressed="true"] { background: #f5ebde; }
 .final-actions { display: flex; flex-wrap: wrap; gap: .45rem; }
+.room-actions { margin-top: .85rem; }
 .progress { margin-top: clamp(1rem, 3vw, 2.15rem); padding-top: .85rem; border-top: 1px solid var(--line); }
 .progress h2 { font-size: 1rem; }
 .progress ol { padding-inline-start: 1.45rem; margin-block: .35rem 0; }

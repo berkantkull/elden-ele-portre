@@ -6,7 +6,7 @@ const context = board.getContext('2d');
 const codec = portraitCodec;
 const wide = board.width;
 const tall = board.height;
-const phases = ['setup', 'drawing', 'handoff', 'complete'];
+const phases = ['setup', 'drawing', 'handoff', 'complete', 'room-lobby', 'room-wait'];
 const nameInput = get('player-name');
 const canvasBackground = '#fffaf0';
 
@@ -84,6 +84,13 @@ let guides = true;
 let renderFrame = 0;
 let replayTimer = 0;
 let replayCount = null;
+let roomCode = null;
+let room = null;
+let roomSession = null;
+let roomTimer = 0;
+let roomEpoch = 0;
+let roomBusy = false;
+let roomUnavailable = false;
 
 function message(text) {
   const notice = get('notice');
@@ -92,7 +99,7 @@ function message(text) {
 }
 
 function draftKey() {
-  return 'elden-ele-draft:' + location.hash;
+  return 'elden-ele-draft:' + location.hash + (room ? ':' + room.turns.length : '');
 }
 
 function persistDraft() {
@@ -101,9 +108,9 @@ function persistDraft() {
   } catch {}
 }
 
-function forgetDraft() {
+function forgetDraft(key = draftKey()) {
   try {
-    sessionStorage.removeItem(draftKey());
+    sessionStorage.removeItem(key);
   } catch {}
 }
 
@@ -127,7 +134,7 @@ function updateAddress() {
 }
 
 function participantName(index) {
-  return game.turns[index]?.name || (index + 1) + '. oyuncu';
+  return game.turns[index]?.name || room?.players[index]?.name || (index + 1) + '. oyuncu';
 }
 
 function updateProgress() {
@@ -141,24 +148,28 @@ function updateProgress() {
     const person = document.createElement('span');
     person.textContent = participantName(round);
     item.append(person, ' · ' + label);
-    if (round < game.turns.length) item.append(' ✓');
-    else if (round === game.turns.length) item.setAttribute('aria-current', 'step');
+    if (round < game.turns.length) item.append(game.turns[round].skipped ? ' · Geçildi' : ' ✓');
+    else if (round === game.turns.length && room?.status !== 'lobby') item.setAttribute('aria-current', 'step');
     list.append(item);
   }
 }
 
 function updateTools() {
-  get('undo').disabled = !draft.length || Boolean(activeStroke);
-  get('finish-turn').disabled = !draft.length || Boolean(activeStroke);
+  get('undo').disabled = roomBusy || !draft.length || Boolean(activeStroke);
+  get('finish-turn').disabled = roomBusy || !draft.length || Boolean(activeStroke);
   get('draw-limit').textContent = draft.length === codec.strokeLimit ? 'Bu tur için çizgi sınırına ulaştın.' : '';
 }
 
 function showPhase(next, moveFocus = false) {
   phase = next;
   const drawing = phase === 'drawing';
+  document.title = drawing && room ? 'Sıra sende · Elden Ele Portre' : 'Elden Ele Portre';
   for (const id of phases) get(id).hidden = id !== phase;
   get('new-game').hidden = phase === 'setup';
-  get('progress').hidden = phase === 'setup';
+  get('progress').hidden = !game;
+  get('draw-name').hidden = !!room;
+  get('room-actions').hidden = !room || phase === 'complete';
+  if (room) updateRoomButtons();
   get('guide').hidden = !drawing;
   get('guide').setAttribute('aria-pressed', guides);
   get('drawing-tools').hidden = !drawing;
@@ -181,10 +192,19 @@ function showPhase(next, moveFocus = false) {
     get('art-caption').textContent = game.turns.length + ' tur tamamlandı';
     get('turn-link').value = location.href;
     if (moveFocus) get('handoff-title').focus();
-  } else {
+  } else if (phase === 'complete') {
     get('art-caption').textContent = 'Ortak portre';
-    get('final-link').value = location.href;
+    get('final-link').value = room ? portraitRooms.address(room.code) : location.href;
+    get('final-help').textContent = room
+      ? 'Portre aynı oda bağlantısında herkese açık. Turları izle veya PNG olarak indir.'
+      : 'Katkıları sırayla izle veya ortak portreyi herkese gönder.';
     if (moveFocus) get('final-title').focus();
+  } else if (phase === 'room-lobby') {
+    get('art-caption').textContent = 'Oda';
+    if (moveFocus) get('lobby-title').focus();
+  } else {
+    get('art-caption').textContent = room ? 'Ortak çizim' : 'Oda';
+    if (moveFocus) get('wait-title').focus();
   }
   updateProgress();
   requestPaint();
@@ -207,11 +227,21 @@ function resetPointer() {
 
 function loadLocation() {
   stopReplay();
+  leaveRoomBinding();
   resetPointer();
   game = null;
   draft = [];
   message('');
   const hash = location.hash;
+  if (hash.startsWith('#r=') && portraitRooms.pattern.test(hash.slice(3))) {
+    roomCode = hash.slice(3);
+    roomSession = portraitRooms.session(roomCode);
+    get('wait-title').textContent = 'Oda yükleniyor.';
+    get('wait-status').textContent = '';
+    showPhase('room-wait');
+    refreshRoom();
+    return;
+  }
   if (hash && hash !== '#play') {
     try {
       if (!hash.startsWith('#p=')) throw new Error('Unknown fragment');
@@ -328,7 +358,7 @@ function pointerPoint(event) {
 }
 
 function startStroke(point) {
-  if (draft.length >= codec.strokeLimit) {
+  if (roomBusy || draft.length >= codec.strokeLimit) {
     updateTools();
     return false;
   }
@@ -429,6 +459,7 @@ get('undo').addEventListener('click', () => {
 nameInput.addEventListener('input', persistDraft);
 
 get('start').addEventListener('click', () => {
+  if (roomBusy) return;
   game = { total: Number(get('party').value), turns: [] };
   resetPointer();
   updateAddress();
@@ -439,7 +470,12 @@ get('start').addEventListener('click', () => {
 });
 
 get('finish-turn').addEventListener('click', () => {
-  if (phase !== 'drawing' || !draft.length || activeStroke) return;
+  if (phase !== 'drawing' || !draft.length || activeStroke || roomBusy) return;
+  if (room) {
+    const key = draftKey();
+    runRoomAction('turn', { turn: room.turns.length, strokes: codec.compact(draft) }, () => forgetDraft(key));
+    return;
+  }
   const name = codec.safeName(nameInput.value);
   const completed = { name, strokes: codec.compact(draft) };
   forgetDraft();
@@ -461,6 +497,7 @@ get('new-game').addEventListener('click', () => {
   if ((draft.length || activeStroke) && !confirm('Yeni oyun açarsan bu turdaki çizgilerin silinir. Devam edilsin mi?')) return;
   forgetDraft();
   stopReplay();
+  leaveRoomBinding();
   resetPointer();
   draft = [];
   game = null;
@@ -482,6 +519,149 @@ async function copyLink(field) {
 }
 get('copy-turn').addEventListener('click', () => copyLink(get('turn-link')));
 get('copy-final').addEventListener('click', () => copyLink(get('final-link')));
+get('copy-room').addEventListener('click', () => copyLink(get('room-link')));
+
+function leaveRoomBinding() {
+  roomEpoch++;
+  clearTimeout(roomTimer);
+  roomTimer = 0;
+  roomCode = null;
+  room = null;
+  roomSession = null;
+  roomBusy = false;
+  roomUnavailable = false;
+  updateRoomButtons();
+}
+
+function updateRoomButtons() {
+  get('start').disabled = roomBusy;
+  get('create-room').querySelector('button').disabled = roomBusy;
+  get('join-room').querySelector('button').disabled = roomBusy;
+  if (!room) return;
+
+  const member = room.players.some(player => player.id === roomSession?.id);
+  const host = room.host === roomSession?.id;
+  get('room-link').value = portraitRooms.address(room.code);
+  get('join-room').hidden = member || room.players.length >= room.capacity;
+  get('start-room').hidden = !host || room.status !== 'lobby';
+  get('start-room').disabled = roomBusy || room.players.length < 2;
+  get('skip-turn').hidden = !host || room.status !== 'drawing';
+  get('skip-turn').disabled = roomBusy;
+  if (phase === 'drawing') updateTools();
+}
+
+function applyRoom(next, moveFocus = false) {
+  if (next.code !== roomCode || (room && next.version < room.version)) return;
+  const stillDrawing = phase === 'drawing' && room?.current === next.current;
+  if (phase === 'drawing' && !stillDrawing) forgetDraft();
+  room = next;
+  game = { total: next.status === 'lobby' ? next.capacity : next.players.length, turns: next.turns };
+  if (!stillDrawing) {
+    draft = [];
+    resetPointer();
+  }
+
+  if (next.status === 'lobby') {
+    const member = next.players.some(player => player.id === roomSession?.id);
+    const host = next.host === roomSession?.id;
+    const open = next.players.length < next.capacity;
+    get('lobby-title').textContent = member ? 'Oyuncular bekleniyor.' : open ? 'Arkadaşlarına katıl.' : 'Oda dolu.';
+    const joined = next.players.length + ' / ' + next.capacity + ' oyuncu. ';
+    get('lobby-status').textContent = joined + (host
+      ? next.players.length < 2 ? 'Linki gruba gönder. Başlamak için en az iki kişi gerekli.' : 'Herkes hazırsa oyunu başlat.'
+      : member ? 'Oyunu oda sahibinin başlatması bekleniyor.' : open ? 'Takma adını yazıp sıraya gir.' : 'Oyun başlayınca bu bağlantıdan izleyebilirsin.');
+    showPhase('room-lobby', moveFocus);
+  } else if (next.status === 'complete') {
+    showPhase('complete', moveFocus);
+  } else if (next.current === roomSession?.id) {
+    if (!stillDrawing) recoverDraft();
+    showPhase('drawing', moveFocus);
+  } else {
+    const upcoming = next.players[next.turns.length];
+    get('wait-title').textContent = 'Sıra ' + upcoming.name + ' adlı oyuncuda.';
+    get('wait-status').textContent = 'Tur bitince bu sayfa otomatik güncellenecek.';
+    showPhase('room-wait', moveFocus);
+  }
+}
+
+function scheduleRoomPoll() {
+  clearTimeout(roomTimer);
+  if (roomCode && room?.status !== 'complete') {
+    roomTimer = setTimeout(refreshRoom, document.hidden ? 8500 : 2200);
+  }
+}
+
+async function refreshRoom() {
+  if (!roomCode) return;
+  const epoch = roomEpoch;
+  try {
+    const result = await portraitRooms.read(roomCode, room?.version);
+    if (epoch !== roomEpoch) return;
+    if (roomUnavailable) message('');
+    roomUnavailable = false;
+    if (result.room) applyRoom(result.room);
+  } catch (problem) {
+    if (epoch !== roomEpoch) return;
+    if (!roomUnavailable) message(problem.message);
+    roomUnavailable = true;
+    if (problem.status === 404) {
+      room = null;
+      roomCode = null;
+      game = null;
+      showPhase('setup');
+      return;
+    }
+  }
+  if (epoch === roomEpoch) scheduleRoomPoll();
+}
+
+async function runRoomAction(action, details, onSuccess = () => {}) {
+  if (roomBusy) return;
+  roomBusy = true;
+  updateRoomButtons();
+  const epoch = roomEpoch;
+  try {
+    const result = await portraitRooms.act(action, { room: roomCode, ...details }, roomSession?.token);
+    if (epoch !== roomEpoch) return;
+    if (result.session) {
+      roomSession = result.session;
+      portraitRooms.save(result.room.code, result.session);
+    }
+    if (action === 'create') {
+      roomCode = result.room.code;
+      history.replaceState(null, '', portraitRooms.address(roomCode));
+    }
+    roomUnavailable = false;
+    onSuccess();
+    message('');
+    applyRoom(room && room.version > result.room.version ? room : result.room, true);
+    scheduleRoomPoll();
+  } catch (problem) {
+    if (epoch !== roomEpoch) return;
+    message(problem.message);
+    if (problem.status === 409) scheduleRoomPoll();
+  } finally {
+    if (epoch === roomEpoch) {
+      roomBusy = false;
+      updateRoomButtons();
+    }
+  }
+}
+
+get('create-room').addEventListener('submit', event => {
+  event.preventDefault();
+  runRoomAction('create', { name: get('host-name').value, capacity: Number(get('party').value) });
+});
+get('join-room').addEventListener('submit', event => {
+  event.preventDefault();
+  runRoomAction('join', { name: get('join-name').value });
+});
+get('start-room').addEventListener('click', () => runRoomAction('start', {}));
+get('skip-turn').addEventListener('click', () => {
+  if (room?.status === 'drawing' && confirm('Sıradaki oyuncunun turu atlanacak. Devam edilsin mi?')) {
+    runRoomAction('skip', { turn: room.turns.length });
+  }
+});
 
 get('replay').addEventListener('click', () => {
   if (replayCount !== null) {

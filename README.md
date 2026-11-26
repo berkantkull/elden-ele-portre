@@ -2,15 +2,16 @@
 
 [Oyunu aç](https://berkantkull.github.io/elden-ele-portre/)
 
-2–6 kişi ortak bir portre çizer. Her oyuncu önceki çizimi görür, kendi turunun çizgilerini ekler ve yeni bağlantıyı sıradaki kişiye gönderir. Bağlantı hep en son tamamlanan turları taşır. Aynı cihazda sırayla oynamak da mümkün.
+2–6 kişi ortak bir portre çizer. Odayı kuran kişi bağlantıyı bir kez paylaşır. Oyuncular takma adla katılır ve katılım sırasına göre çizer. Sırası gelen kişi turunu bitirdiğinde herkesin ekranı güncellenir. Odayı kuran kişi bir turu atlayabilir. Final aynı bağlantıda açılır.
 
 - Fare, dokunma, kalem veya klavyeyle çizim.
 - Kılavuz, renk ve kalem seçimi, kendi turunda geri alma.
 - Son turdan sonra katkıları sırayla izleme, PNG indirme ve portre bağlantısını paylaşma.
-- Hesap ve sunucu yok. Bitirilmeyen tur bu sekmenin oturumunda tutulabilir. Oyun bağlantısını alan kişi çizimleri ve eklenen adları görebilir.
+- Hesap gerekmez. Oda bağlantısını bilen kişiler takma adları ve çizimleri görebilir. Oda bir hafta boyunca açılabilir.
+- Aynı cihazda oynama ve eski tur bağlantılarını açma seçenekleri korunur.
 
 ## Çalıştırma
 
-`index.html` dosyasını tarayıcıda aç. Cihazlar arasında bağlantı paylaşımı için GitHub Pages gibi ortak bir HTTPS adresi kullan. Her oyuncuya en güncel tur bağlantısını gönder.
+`index.html` dosyasını tarayıcıda açarak aynı cihazda oynayabilirsin. Oda sunucusu çevrimiçi oyun için GitHub Pages adresinden gelen istekleri kabul eder.
 
 Klavye ile çizmek için tuvale Tab ile geç, ok tuşlarıyla işaretçiyi taşı, Enter ile kalemi indir veya kaldır. Boşluk tuşuyla nokta koy.

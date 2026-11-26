@@ -6,9 +6,10 @@
   <meta name="theme-color" content="#eeeae1">
   <meta name="description" content="Bir çizgi ekle, sıranı arkadaşına gönder. Son turda hepinizin çizdiği ortak portre ortaya çıksın.">
   <title>Elden Ele Portre</title>
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=2">
   <script defer src="codec.js"></script>
-  <script defer src="game.js?v=2"></script>
+  <script defer src="rooms.js"></script>
+  <script defer src="game.js?v=3"></script>
 </head>
 <body>
   <a class="skip" id="skip-to-game" href="#play">Oyuna geç</a>
@@ -24,20 +25,42 @@
       <aside class="side" aria-label="Oyun kontrolleri">
         <section id="setup" class="phase">
           <h2>Bir portreyi sırayla çiz.</h2>
-          <p>Her oyuncu bir parça ekler. Turunu bitirince yeni bağlantıyı sıradaki kişiye gönder.</p>
-          <label for="party">Kaç kişi oynayacak?</label>
+          <p>Oda linkini gruba bir kez gönder. Herkes sırayla aynı sayfada çizsin.</p>
+          <label for="party">Oyuncu sayısı</label>
           <select id="party">
             <option value="2">2 kişi</option><option value="3">3 kişi</option><option value="4" selected>4 kişi</option><option value="5">5 kişi</option><option value="6">6 kişi</option>
           </select>
-          <button type="button" id="start" class="primary">Oyunu başlat</button>
+          <form id="create-room" class="phase">
+            <label for="host-name">Takma adın</label>
+            <input id="host-name" type="text" maxlength="20" autocomplete="nickname" placeholder="Örn. Deniz" required>
+            <button type="submit" class="primary">Oda kur</button>
+          </form>
+          <button type="button" id="start" class="quiet">Aynı cihazda oyna</button>
         </section>
 
         <section id="drawing" class="phase" hidden>
           <p class="turn-index" id="turn-index"></p>
           <h2 id="role-title" tabindex="-1"></h2>
           <p id="role-help"></p>
-          <label for="player-name">Adın <span class="optional">(isteğe bağlı)</span></label>
-          <input id="player-name" type="text" maxlength="20" autocomplete="off" placeholder="Örn. Deniz">
+          <div id="draw-name" class="phase">
+            <label for="player-name">Adın <span class="optional">(isteğe bağlı)</span></label>
+            <input id="player-name" type="text" maxlength="20" autocomplete="off" placeholder="Örn. Deniz">
+          </div>
+        </section>
+
+        <section id="room-lobby" class="phase" hidden>
+          <h2 id="lobby-title" tabindex="-1">Oyuncular bekleniyor.</h2>
+          <p id="lobby-status"></p>
+          <form id="join-room" class="phase" hidden>
+            <label for="join-name">Takma adın</label>
+            <input id="join-name" type="text" maxlength="20" autocomplete="nickname" placeholder="Örn. Deniz" required>
+            <button type="submit" class="primary">Odaya katıl</button>
+          </form>
+          <button type="button" class="primary" id="start-room" hidden>Oyunu başlat</button>
+        </section>
+        <section id="room-wait" class="phase" hidden>
+          <h2 id="wait-title" tabindex="-1">Oda yükleniyor.</h2>
+          <p id="wait-status"></p>
         </section>
 
         <section id="handoff" class="phase" hidden>
@@ -51,7 +74,7 @@
 
         <section id="complete" class="phase" hidden>
           <h2 id="final-title" tabindex="-1">Portre tamamlandı.</h2>
-          <p>Katkıları sırayla izle veya ortak portreyi herkese gönder.</p>
+          <p id="final-help">Katkıları sırayla izle veya ortak portreyi herkese gönder.</p>
           <div class="final-actions">
             <button type="button" class="primary" id="download">PNG indir</button>
             <button type="button" class="quiet" id="replay">Turları izle</button>
@@ -59,6 +82,13 @@
           <label for="final-link">Portre bağlantısı</label>
           <input id="final-link" class="share-field" readonly inputmode="url">
           <button type="button" class="quiet" id="copy-final">Bağlantıyı kopyala</button>
+        </section>
+
+        <section id="room-actions" class="phase room-actions" hidden>
+          <label for="room-link">Oda bağlantısı</label>
+          <input id="room-link" class="share-field" readonly inputmode="url">
+          <button type="button" id="copy-room" class="quiet">Oda linkini kopyala</button>
+          <button type="button" id="skip-turn" class="quiet" hidden>Bu sırayı geç</button>
         </section>
 
         <section id="progress" class="progress" hidden aria-label="Oyun sırası">
@@ -85,7 +115,7 @@
   </main>
 
   <footer class="shell site-footer">
-    <span>Çizimler oyun bağlantısıyla taşınır.</span>
+    <span>Oda bağlantısını bilenler oyunu izleyebilir.</span>
     <a href="https://github.com/berkantkull/elden-ele-portre">GitHub</a>
   </footer>
 </body>

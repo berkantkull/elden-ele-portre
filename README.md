@@ -17,3 +17,7 @@
 `index.html` dosyasını tarayıcıda açarak aynı cihazda oynayabilirsin. Oda sunucusu çevrimiçi oyun için GitHub Pages adresinden gelen istekleri kabul eder.
 
 Klavye ile çizmek için tuvale Tab ile geç, ok tuşlarıyla işaretçiyi taşı, Enter ile kalemi indir veya kaldır. Boşluk tuşuyla nokta koy.
+
+## Lisans
+
+© 2026 Berkant Kul / Stark Bilişim. Proje [MIT Lisansı](LICENSE) ile yayımlanır.

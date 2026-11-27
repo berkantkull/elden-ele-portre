@@ -6,6 +6,8 @@
 
 İlk oyuncunun 60 saniyesi vardır. Bir oyuncu **Turu bitir**'e bastığında sonraki turların süresi 10 saniye kısalır ve en az 20 saniye olur. Süre dolunca kaydedilen çizgiler portreye eklenir ve sıra otomatik geçer. Oda sahibi bir turu atlayabilir veya **Portreyi bitir** ile finali açabilir. Final aynı bağlantıda görünür.
 
+Final ekranında oda sahibi **Aynı odada tekrar oyna** düğmesiyle aynı oyuncularla yeni bir portre başlatabilir. Oyuncular otomatik geçer. Önceki portreyi saklamak isteyenler yeni oyun başlamadan PNG olarak indirebilir.
+
 - Fare, dokunma, kalem veya klavyeyle çizim.
 - Kılavuz, renk ve kalem seçimi, kendi turunda geri alma.
 - Son turdan sonra katkıları sırayla izleme, PNG indirme ve portre bağlantısını paylaşma.

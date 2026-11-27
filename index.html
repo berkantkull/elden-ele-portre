@@ -9,7 +9,7 @@
   <link rel="stylesheet" href="style.css?v=5">
   <script defer src="codec.js"></script>
   <script defer src="rooms.js"></script>
-  <script defer src="game.js?v=5"></script>
+  <script defer src="game.js?v=6"></script>
 </head>
 <body>
   <a class="skip" id="skip-to-game" href="#play">Oyuna geç</a>
@@ -81,6 +81,7 @@
           <label for="final-link">Portre bağlantısı</label>
           <input id="final-link" class="share-field" readonly inputmode="url">
           <button type="button" class="quiet" id="copy-final">Bağlantıyı kopyala</button>
+          <button type="button" class="primary" id="restart-room" hidden>Aynı odada tekrar oyna</button>
         </section>
 
         <section id="room-actions" class="phase room-actions" hidden>

@@ -99,6 +99,7 @@ let draftTimer = 0;
 let draftSequence = 0;
 
 const roomTurn = () => room.turnIndex ?? room.turns.length;
+const roomRound = () => room?.round ?? 0;
 const secondsLeft = () => Math.max(0, Math.ceil((room.deadline - Date.now() - roomClockOffset) / 1000));
 const turnExpired = () => Boolean(room?.deadline && secondsLeft() === 0);
 
@@ -114,7 +115,9 @@ function message(text) {
 }
 
 function draftKey() {
-  return 'elden-ele-draft:' + location.hash + (room ? ':' + roomTurn() : '');
+  const base = 'elden-ele-draft:' + location.hash;
+  if (!room) return base;
+  return base + (roomRound() ? ':' + roomRound() : '') + ':' + roomTurn();
 }
 
 function persistDraft() {
@@ -212,16 +215,17 @@ function syncClock() {
 function queueRoomDraft() {
   if (!room?.deadline || phase !== 'drawing' || turnExpired() || draftTimer) return;
   const epoch = roomEpoch;
+  const round = roomRound();
   const turn = roomTurn();
   draftTimer = setTimeout(async () => {
     draftTimer = 0;
-    if (epoch !== roomEpoch || phase !== 'drawing' || roomTurn() !== turn || turnExpired()) return;
+    if (epoch !== roomEpoch || phase !== 'drawing' || roomRound() !== round || roomTurn() !== turn || turnExpired()) return;
     draftSequence = Math.max(draftSequence + 1, Date.now());
     const strokes = codec.compact(activeStroke ? [...draft, activeStroke] : draft);
     try {
-      await portraitRooms.act('draft', { room: roomCode, turn, sequence: draftSequence, strokes }, roomSession.token);
+      await portraitRooms.act('draft', { room: roomCode, round, turn, sequence: draftSequence, strokes }, roomSession.token);
     } catch (problem) {
-      if (epoch === roomEpoch && room && roomTurn() === turn && !problem.status) queueRoomDraft();
+      if (epoch === roomEpoch && room && roomRound() === round && roomTurn() === turn && !problem.status) queueRoomDraft();
     }
   }, 650);
 }
@@ -627,13 +631,21 @@ function updateRoomButtons() {
   get('skip-turn').disabled = roomBusy;
   get('finish-portrait').hidden = !host || !room.timed || room.status !== 'drawing';
   get('finish-portrait').disabled = roomBusy;
+  get('restart-room').hidden = !host || room.status !== 'complete' || !Number.isInteger(room.round);
+  get('restart-room').disabled = roomBusy;
   if (phase === 'drawing') updateTools();
 }
 
 function applyRoom(next, moveFocus = false) {
   if (next.code !== roomCode || (room && next.version < room.version)) return;
-  const stillDrawing = phase === 'drawing' && room?.current === next.current && roomTurn() === (next.turnIndex ?? next.turns.length);
+  const newRound = room && roomRound() !== (next.round ?? 0);
+  const stillDrawing = !newRound && phase === 'drawing' && room?.current === next.current && roomTurn() === (next.turnIndex ?? next.turns.length);
   if (phase === 'drawing' && !stillDrawing) forgetDraft();
+  if (newRound) {
+    stopReplay();
+    expiredTurn = null;
+    message('');
+  }
   if (Number.isFinite(next.serverNow)) roomClockOffset = next.serverNow - Date.now();
   room = next;
   game = { total: next.status === 'lobby' ? next.capacity : next.players.length, turns: next.turns };
@@ -671,7 +683,7 @@ function applyRoom(next, moveFocus = false) {
 
 function scheduleRoomPoll() {
   clearTimeout(roomTimer);
-  if (roomCode && room?.status !== 'complete') {
+  if (roomCode) {
     roomTimer = setTimeout(refreshRoom, document.hidden ? 8500 : 2200);
   }
 }
@@ -707,7 +719,7 @@ async function runRoomAction(action, details, onSuccess = () => {}) {
   updateRoomButtons();
   const epoch = roomEpoch;
   try {
-    const result = await portraitRooms.act(action, { room: roomCode, ...details }, roomSession?.token);
+    const result = await portraitRooms.act(action, { room: roomCode, round: roomRound(), ...details }, roomSession?.token);
     if (epoch !== roomEpoch) return;
     if (result.session) {
       roomSession = result.session;
@@ -743,6 +755,11 @@ get('join-room').addEventListener('submit', event => {
   runRoomAction('join', { name: get('join-name').value });
 });
 get('start-room').addEventListener('click', () => runRoomAction('start', {}));
+get('restart-room').addEventListener('click', () => {
+  if (room?.status === 'complete' && confirm('Herkes için yeni portre başlayacak. Önceki portreyi saklamak istiyorsan önce PNG indir. Devam edilsin mi?')) {
+    runRoomAction('restart', {});
+  }
+});
 get('skip-turn').addEventListener('click', () => {
   if (room?.status === 'drawing') {
     const turn = roomTurn();
